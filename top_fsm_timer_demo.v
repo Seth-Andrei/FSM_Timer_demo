@@ -1,35 +1,47 @@
-// top level design for fsm_timer_demo
- module top_seq_1101_nonoverlapping(out, clk_in, clk_led, leds, rst_n, in);
- input 				in;
- output 				clk_led;
- input 				rst_n;
- input				clk_in;
- output 			   out;
- output	[0:6]		leds;
- wire 	[3:0]		state;
- wire 				clk_w;
+	// top level design for fsm_timer_demo
+ module top_fsm_timer_demo(out,leds_state,leds_timer,clk_led,clk_in,ovr,rst_n);
+	//ports
+ input			ovr;
+ input	     	clk_in;
+ input        	rst_n;
+ output       	out;
+ output       	clk_led;
+ output	[0:6]	leds_state;
+ output	[0:6]	leds_timer;
 
-//nets
+ wire	[3:0]		state;
+ wire	[3:0]		timer;
+ wire			clk_w;
+
+
 
 // clk divider instance
 clk_div #(.PERIOD_OUT(3)) clk_div_inst(
-.clk_out 	(clk_w),
-.clk_led 	(clk_led),
+.clk_out 	   (clk_w),
+.clk_led 	   (clk_led),
 .clk_in 	   (clk_in)
 );
 
 //seq1101 instance
-seq_1101 seq_1101_inst (
-.out 	(out),
-.clk	(clk_w), 
-.state 	(state), 
-.rst_n 	(rst_n), 
-.in 	(in)
-);
+fsm_timer_demo fsm_timer_demo_inst(
+ .out(out), 
+ .timer(timer), 
+ .state(state), 
+ .clk(clk_w), 
+ .ovr(ovr), 
+ .rst_n(rst_n)
+ );
 
-//bcd
-BCD_7seg BCD_7seg_inst(
+
+//bcd_7seg state instance
+BCD_7seg BCD_7seg_state_inst(
 .leds(leds),
 .bcd(state)
 );
+
+//bcd_7sge timer instance
+bcd_7seg bcd_7seg_timer_inst(
+ .leds(leds_timer), 
+ .bcd(timer)
+ );
 endmodule

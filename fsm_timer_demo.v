@@ -1,7 +1,10 @@
 /*====================================
-				FSM_TIMER_DEMO
+		FSM_TIMER_DEMO
 ======================================
 DESCRIPTION:
+
+FSM WITH INTERNA TIMER BASED ON STATE DIAGRAM. 
+TIMER COUNTS CLOCK CYCLES SPENT IN EACH STATE.
 
 DESIGN ENGINEER:
 	SETH ANDREI V. GEDALANGA
@@ -12,15 +15,15 @@ DATE:
 
 ------------------------------------*/
 
-module fsm_timer_demo(out, timer, state, clk, ovr, rst_n, t);
+module fsm_timer_demo(out, timer, state, clk, ovr, rst_n, timer);
 	//ports
-	input 				t;
+	
 	input 				rst_n;
-	input					clk;
-	input					ovr;
+	input				clk;
+	input				ovr;
 	output reg			out;
-	output reg	[3:0]	state;
-	output 				timer;
+	output reg	[3:0]		state;
+	output 		[3:0]		timer;
 	
 	
 	//state
@@ -28,9 +31,10 @@ module fsm_timer_demo(out, timer, state, clk, ovr, rst_n, t);
 	localparam [3:0]S1 = 4'b0001;
 	localparam [3:0]S2 = 4'b0010;
 	localparam [3:0]S3 = 4'b0011;
-	reg [2:0]pre; //present state
-	reg [2:0]nxt; //next state
-	wire clk;
+	reg [3:0]pre; //present state
+	reg [3:0]nxt; //next state
+	reg [3:0] t;
+	
 
 	//input block
 	always @(t,pre) begin
@@ -43,69 +47,69 @@ module fsm_timer_demo(out, timer, state, clk, ovr, rst_n, t);
 		endcase //end of case
 	end //end of always @(t,pre)
 	
+
 	//sequential block
-	always @(posedge clk, negedge rst_n) begin
-		if(!rst_n) pre = S0;
-		else pre = nxt;
-	end //end of always@(posedge clk, negedge rst_n)
-	
-	//Check timer + state
-	always @(posedge clk) begin
-		case(state)
-			S0: begin
-				if (t == 2) state <= S1;
-				else begin
-					state <= S0;
-					t <= t + 1;
-				end //end of else
-			end //end of S0
-			
-			S1: begin
-				if (t == 3) state <= S2;
-				else begin
-					state <= S1;
-					t <= t + 1;
-				end //end of else
-			end //end of S1
-			
-			S2: begin
-				if (t == 2) state <= S0;
-				else begin
-					state <= S2;
-					t <= t + 1;
-				end //end of else
-			end //end of S2
-			default: begin 
-				state <= S0;
-				t = 1'b0;
-			end //end of default
-		endcase //end of case(state)
-	end //end of always @(posedge clk)
-	assign timer = t;
-	
-	//output block
-	always@(pre)begin
-		case (pre)
-			S0:begin	
-					out = 0;
-					state = S0;
+		always @(posedge clk or negedge rst_n) begin
+		if (!rst_n) begin
+			state <= S0;
+			t <= 4'b0000;
+		end 
+		else if (ovr) begin
+			state <= S3;
+			t <= 4'b0000;  
+		end //end of else if (ovr)
+		else begin
+			case (state)
+				S0: begin
+					if (t == 4'b0010) begin
+						state <= S1;
+						t <= 4'b0000;  
+					end //end of if (t == 4'b0010)
+					else t <= t + 4'b0001;		
 				end //end of S0
-			S1:begin	
-					out = 1;
-					state = S1;
+			 
+				S1: begin
+					if (t == 4'b0011) begin
+						state <= S2; // Shift to S2
+						t <= 4'b0000;
+					end //end of if (t == 4'b0011)
+					else t <= t + 4'b0001;
 				end //end of S1
-			S2:begin	
-					out = 0;
-					state = S2;
+			 
+				S2: begin
+					if (t == 4'b0010) begin
+						state <= S0; // Shift back to S0
+						t <= 4'b0000;
+					end //end of if (t == 4'b0010)
+					else t <= t + 4'b0001;
 				end //end of S2
-			S3:begin	
-					out = 0;
-					state = S3;
+			 
+				S3: begin
+					if (!ovr) begin
+						state <= S0;
+						t <= 4'b0000;
+					end //end of if (!ovr)
 				end //end of S3
-			default:begin	
-					out = 0;
-					state = S0;
+			 
+				default: begin
+					state <= S0;
+					t <= 4'b0000;
 				end //end of default
-		endcase //end of case
-	 end //end of always@(pre)
+			endcase
+		end //end of else
+	end //end of always @(posedge clk or negedge rst_n)
+
+	//output block
+	always @(pre) begin
+	  case (pre)
+		S0: out = 0;
+		S1: out = 1;
+		S2: out = 0;
+		S3: out = 1;
+		default: out = 0;
+	  endcase
+	end
+
+	
+	assign timer = t;
 endmodule
